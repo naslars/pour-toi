@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Pour toi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#2b0d1a;color:#ffe9dc;font:600 17px/1.4 "Shantell Sans",system-ui,sans-serif;overflow:hidden}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;padding:0 16px 14px}
+#garland{flex:none;width:100vw;height:56px;display:block}
+#garland circle{animation:glow 2.6s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.4}to{opacity:1}}
+#stage{position:relative;flex:1;min-height:0;width:100%;display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#line{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;align-content:center;gap:.1em .3em;font-weight:800;font-size:clamp(30px,9vw,54px);line-height:1.15;max-width:720px;margin:auto}
+#line span{opacity:0;transform:translateY(18px) rotate(-3deg);transition:.55s cubic-bezier(.2,.8,.3,1)}
+#line.in span{opacity:1;transform:none}
+#line.out span{opacity:0;transform:translateY(-34px) scale(.8);transition-delay:0s!important}
+#intro{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;max-width:420px}
+h1{font-size:46px;line-height:1.05;font-weight:800;margin:0 0 12px}
+#intro p{margin:0 0 22px}
+#player{flex:none;width:min(100%,356px);height:200px;border-radius:10px;overflow:hidden;background:#1a0710}
+#player iframe{display:block;width:100%;height:100%;border:0}
+button{font:inherit;color:#ffe9dc;background:none;border:2px solid #ffe9dc66;border-radius:30px;min-height:44px;padding:6px 22px;margin-top:14px;cursor:pointer}
+button:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
+#end{flex:none;display:none;text-align:center;opacity:0;transition:opacity 1.6s;font-size:19px;padding:6px 0 12px}
+#end b{display:block;font-size:32px;line-height:1.1;font-weight:800}
+#end button{min-height:44px;margin-top:8px;font-size:15px}
+.play #stage{display:block}.play #intro,.play #skip{display:none}
+.fin #end{display:block}.fin #end.on{opacity:1}
+.nomusic.play #player{display:none}
+@media(prefers-reduced-motion:reduce){#garland circle{animation:none}#line span{transform:none!important}}
+</style></head><body>
+<div id="app">
+<svg id="garland" viewBox="0 0 400 56" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+<section id="intro"><h1>J’ai un truc pour toi</h1><p>Monte le son et lance la musique. Le reste vient tout seul.</p></section>
+<main id="stage"><canvas id="cv" role="img" aria-label="Un portrait d’Ombeline dessiné avec des mots"></canvas><div id="line" aria-live="polite"></div></main>
+<div id="end"><b>C’est toi.</b>Et ça, ça me suffit pour sourire.<br><button id="again">Revoir</button></div>
+<div id="player"><div id="yt"></div></div>
+<button id="skip">Continuer sans musique</button>
+</div>
+<script src="portrait.js"></script>
+<script>
+/* ====== À MODIFIER ICI ====== */
+const VIDEO = 'b22wgo919FM';
+// [phrase, durée d'affichage en secondes]
+const PHRASES = [
+  ['Ombeline…', 2.4],
+  ['Je t’ai cherché un cadeau.', 2.8],
+  ['Même à la Casse des bonnes affaires, rien n’était à ta hauteur.', 4.4],
+  ['Alors je t’ai ramassé des mots.', 3.2],
+  ['Nos fous rires, ceux qu’on n’arrive plus à arrêter.', 4],
+  ['Nos pauses clope, toujours trop courtes.', 3.6],
+  ['Nos balades au Leclerc.', 2.8],
+  ['Avec toi, même faire les courses devient une sortie.', 4],
+  ['Solaire.', 1.5], ['Drôle.', 1.5], ['Vraie.', 1.7],
+  ['Et puis il y a ce petit truc qu’on ne nomme pas.', 4.4],
+  ['La suite ? Personne ne me l’a racontée.', 4],
+  ['Alors je garde chaque moment.', 3.4],
+  ['Et quand je les mets tous ensemble…', 3.4],
+];
+// mots qui dessinent le portrait
+const MOTS = ['Ombeline','solaire','fou rire','drôle','vraie','pause clope','lumineuse','Leclerc','pétillante','complice','libre','bonnes affaires','douce','rayonnante','forte','ce petit truc','unique','attachante','encore cinq minutes','précieuse','sourire','toi'];
+/* ============================ */
+const $=i=>document.getElementById(i), app=document.body, wait=s=>new Promise(r=>setTimeout(r,s*1000));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+{ // guirlande
+  const col=['#ffc94d','#ff5a5f','#5fd38d','#6aa8ff'];let p='M-60 6',c='';
+  for(let k=0;k<4;k++){const x=-60+k*130;p+=`Q${x+65} 72 ${x+130} 6`;
+    for(let i=1;i<7;i++){const t=i/7,X=x+130*t,Y=6*(1-t)**2+2*t*(1-t)*72+6*t*t,q=col[(i+k)%4];
+      c+=`<circle cx="${X}" cy="${Y+6}" r="10" fill="${q}" fill-opacity=".22" style="animation-delay:-${i*.7+k}s"/><circle cx="${X}" cy="${Y+6}" r="4" fill="${q}" style="animation-delay:-${i*.7+k}s"/>`}}
+  $('garland').innerHTML=`<path d="${p}" fill="none" stroke="#12040a" stroke-width="2.5"/>`+c;
+}
+
+const img=new Image();img.src=TONE;
+const cv=$('cv'),ctx=cv.getContext('2d');let run=0,done=null,built=null;
+
+function build(){
+  const W=cv.clientWidth,H=cv.clientHeight,D=Math.min(3,Math.max(2,devicePixelRatio||1));
+  cv.width=W*D;cv.height=H*D;
+  const ar=img.width/img.height,ph=Math.min(H,W/ar),pw=ph*ar,ox=(W-pw)/2,oy=(H-ph)/2;
+  const t=document.createElement('canvas');t.width=img.width;t.height=img.height;
+  const tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(img,0,0);
+  const px=tx.getImageData(0,0,t.width,t.height).data;
+  const tone=(x,y)=>{const X=Math.min(t.width-1,Math.max(0,x/pw*t.width|0)),Y=Math.min(t.height-1,Math.max(0,y/ph*t.height|0));return px[(Y*t.width+X)*4]/255};
+  const o=document.createElement('canvas');o.width=pw*D;o.height=ph*D;const c=o.getContext('2d');
+  const row=ph/84,fs=row*1.22;c.scale(D,D);c.font=`800 ${fs}px "Shantell Sans",system-ui,sans-serif`;c.textBaseline='middle';
+  const stops=[[43,13,26],[122,38,58],[232,120,96],[255,205,170],[255,244,230]];
+  const color=v=>{const p=Math.min(3.999,v*4),i=p|0,f=p-i;return stops[i].map((a,k)=>a+(stops[i+1][k]-a)*f)};
+  // photo passée en teintes chaudes, puis découpée par les lettres
+  const id=tx.getImageData(0,0,t.width,t.height);
+  for(let i=0;i<px.length;i+=4){const q=color(px[i]/255);id.data[i]=q[0];id.data[i+1]=q[1];id.data[i+2]=q[2]}
+  tx.putImageData(id,0,0);
+  const cw={},wd=ch=>cw[ch]??=c.measureText(ch).width;
+  const parts=[];let n=0;
+  for(let r=0;r<84;r++){
+    const y=(r+.5)*row;let x=-(r*37%50);
+    while(x<pw){
+      const w=MOTS[(n++*7+r*3)%MOTS.length],x0=x;let mx=0;
+      for(const ch of w){const l=wd(ch);
+        if(ch!==' '&&x+l>0){const v=tone(x+l/2,y);if(v>.05){c.fillText(ch,x,y);mx=Math.max(mx,v)}}
+        x+=l}
+      x+=fs*.22;
+      if(mx>.05){const a=Math.max(0,x0),b=Math.min(pw,x);parts.push({x:a,y:y-row/2,w:b-a,h:row})}
+    }
+  }
+  c.globalCompositeOperation='source-in';c.drawImage(t,0,0,pw,ph);c.globalCompositeOperation='destination-over';c.globalAlpha=.5;c.drawImage(t,0,0,pw,ph);
+  for(const p of parts){const a=Math.random()*6.28,d=Math.max(W,H)*(.55+Math.random()*.5);
+    p.sx=W/2+Math.cos(a)*d;p.sy=H/2+Math.sin(a)*d;p.d=Math.random()*3.2+(p.y/ph)*1.2;p.s=2+Math.random()*3;p.k=(Math.random()-.5)*160}
+  return {o,parts,ox,oy,pw,ph,D,W,H};
+}
+function full(){const b=built;ctx.setTransform(b.D,0,0,b.D,0,0);ctx.clearRect(0,0,b.W,b.H);ctx.drawImage(b.o,b.ox,b.oy,b.pw,b.ph)}
+function assemble(id){return new Promise(res=>{
+  const b=built;if(calm){full();return res()}
+  const t0=performance.now();
+  (function f(now){ if(id!==run)return res();
+    const T=(now-t0)/1000;ctx.setTransform(b.D,0,0,b.D,0,0);ctx.clearRect(0,0,b.W,b.H);let left=0;
+    for(const p of b.parts){let t=(T-p.d)/2.6;if(t<1)left=1;if(t<=0)continue;t=Math.min(1,t);
+      const e=1-(1-t)**3,s=p.s+(1-p.s)*e,q=Math.sin(e*3.1416)*p.k;
+      const x=p.sx+(b.ox+p.x-p.sx)*e+q,y=p.sy+(b.oy+p.y-p.sy)*e-q*.5;
+      ctx.drawImage(b.o,p.x*b.D,p.y*b.D,p.w*b.D,p.h*b.D,x,y,p.w*s,p.h*s)}
+    if(left)requestAnimationFrame(f);else{full();res()}
+  })(t0)})}
+
+async function show(){
+  const id=++run,L=$('line');app.className=app.className.replace(/ ?fin/,'')+' play';$('end').classList.remove('on');
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);built=null;
+  await Promise.all([img.decode(),document.fonts.load('800 20px "Shantell Sans"').catch(()=>{})]);
+  await wait(.8);
+  for(const [txt,s] of PHRASES){ if(id!==run)return;
+    L.className='';L.replaceChildren(...txt.split(' ').map((w,i)=>{const e=document.createElement('span');e.textContent=w;e.style.transitionDelay=i*.13+'s';return e}));
+    L.offsetWidth;L.className='in';await wait(s+.4);if(id!==run)return;L.className='in out';await wait(.6)}
+  L.replaceChildren();app.classList.add('fin');await wait(.1);
+  built=build();await assemble(id);if(id!==run)return;await wait(.4);$('end').classList.add('on');
+}
+let started=false;const start=m=>{if(started)return;started=true;if(!m)app.classList.add('nomusic');show()};
+$('skip').onclick=()=>{try{yt.destroy()}catch(e){}start(false)};
+$('again').onclick=()=>{try{yt.seekTo(0);yt.playVideo()}catch(e){}show()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(built&&$('end').classList.contains('on')){built=build();full()}},200)});
+
+let yt;window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{width:'100%',height:'200',videoId:VIDEO,host:'https://www.youtube-nocookie.com',
+  playerVars:{playsinline:1,rel:0,loop:1,playlist:VIDEO,origin:location.origin},
+  events:{onStateChange:e=>{if(e.data===1)start(true)},onError:()=>{if(!started)$('player').style.display='none'}}})};
+{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>$('player').style.display='none';document.head.append(s)}
+</script></body></html>
