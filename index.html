@@ -142,8 +142,8 @@ $('skip').onclick=()=>{try{yt.destroy()}catch(e){}start(false)};
 $('again').onclick=()=>{try{yt.seekTo(0);yt.playVideo()}catch(e){}show()};
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(built&&$('end').classList.contains('on')){built=build();full()}},200)});
 
-let yt;window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{width:'100%',height:'200',videoId:VIDEO,host:'https://www.youtube-nocookie.com',
+let yt;window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{width:'100%',height:'200',videoId:VIDEO,
   playerVars:{playsinline:1,rel:0,loop:1,playlist:VIDEO,origin:location.origin},
-  events:{onStateChange:e=>{if(e.data===1)start(true)},onError:()=>{if(!started)$('player').style.display='none'}}})};
+  events:{onStateChange:e=>{if(e.data===1)start(true)}}})};
 {const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>$('player').style.display='none';document.head.append(s)}
 </script></body></html>
